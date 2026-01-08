@@ -1,0 +1,70 @@
+{
+  "name": "ea-project-setup",
+  "version": "1.0.0",
+  "description": "Eliason Advising project setup plugin - configures projects for AI-friendly development workflow with back-office integration",
+  "author": "Eliason Advising",
+  "homepage": "https://github.com/eliason-advising/ea-project-setup",
+
+  "commands": [
+    {
+      "name": "ea-init",
+      "description": "Initialize or audit a project for EA workflow (interactive wizard)",
+      "file": "commands/ea-init.md"
+    },
+    {
+      "name": "ea-audit",
+      "description": "Audit existing project and report missing components",
+      "file": "commands/ea-audit.md"
+    },
+    {
+      "name": "ea-setup",
+      "description": "Auto-setup all missing components (non-interactive)",
+      "file": "commands/ea-setup.md"
+    },
+    {
+      "name": "ea-register",
+      "description": "Register this project with EA back-office system",
+      "file": "commands/ea-register.md"
+    },
+    {
+      "name": "ea-sync",
+      "description": "Sync project issues with EA back-office",
+      "file": "commands/ea-sync.md"
+    }
+  ],
+
+  "agents": [
+    {
+      "name": "ea-project-init",
+      "description": "Agent for initializing projects with EA workflow",
+      "file": "agents/project-init.md"
+    },
+    {
+      "name": "ea-workflow-auditor",
+      "description": "Agent for auditing project workflow compliance",
+      "file": "agents/workflow-auditor.md"
+    }
+  ],
+
+  "skills": [
+    {
+      "name": "ea-workflow",
+      "description": "EA standardized development workflow",
+      "directory": "skills/ea-workflow"
+    }
+  ],
+
+  "hooks": {
+    "postInstall": "scripts/post-install.sh"
+  },
+
+  "dependencies": {
+    "required": ["gh"],
+    "optional": ["vercel", "railway"]
+  },
+
+  "integration": {
+    "backOfficeUrl": "https://app.eliasonadvising.com/api",
+    "requiresApiKey": true
+  }
+}

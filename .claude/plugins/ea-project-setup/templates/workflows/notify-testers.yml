@@ -1,0 +1,71 @@
+# Notify Testers on PR
+# Triggers when a PR with 'needs-testing' label is opened/ready
+# Optional: Configure SLACK_BOT_TOKEN for Slack notifications
+
+name: Notify Testers on PR
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+
+jobs:
+  notify:
+    if: contains(github.event.pull_request.labels.*.name, 'needs-testing')
+    runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: write
+      issues: read
+
+    steps:
+      - name: Get linked issue
+        id: issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const match = body.match(/(?:fixes|closes|resolves)\s+#(\d+)/i);
+            if (match) {
+              core.setOutput('number', match[1]);
+            }
+
+      - name: Add testing comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNum = '${{ steps.issue.outputs.number }}';
+
+            const body = `## 🧪 Testing Required
+
+            This PR is ready for QA testing.
+
+            ${issueNum ? `**Linked Issue:** #${issueNum}` : ''}
+
+            ### Testing Checklist
+            - [ ] Functionality works as expected
+            - [ ] No regressions in related features
+            - [ ] Edge cases handled
+            - [ ] UI/UX is acceptable (if applicable)
+
+            ---
+            *Automated by EA Workflow*`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: body
+            });
+
+      # Optional: Slack notification
+      # Uncomment and configure SLACK_BOT_TOKEN secret
+      # - name: Notify Slack
+      #   if: env.SLACK_BOT_TOKEN != ''
+      #   uses: slackapi/slack-github-action@v1
+      #   with:
+      #     channel-id: 'qa-testing'
+      #     slack-message: |
+      #       🧪 PR Ready for Testing
+      #       ${{ github.event.pull_request.html_url }}
+      #   env:
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

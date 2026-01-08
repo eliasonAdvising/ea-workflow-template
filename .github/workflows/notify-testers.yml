@@ -1,0 +1,124 @@
+# Notify Testers on PR
+# Triggers when a PR with 'needs-testing' label is opened or ready for review
+# Assigns reviewers and notifies via Slack
+
+name: Notify Testers on PR
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+
+jobs:
+  notify:
+    # Only run if PR has 'needs-testing' label
+    if: contains(github.event.pull_request.labels.*.name, 'needs-testing')
+    runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: write
+      issues: read
+
+    steps:
+      - name: Get linked issue number
+        id: issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+            // Match: fixes #123, closes #123, resolves #123
+            const match = body.match(/(?:fixes|closes|resolves)\s+#(\d+)/i);
+            if (match) {
+              core.setOutput('number', match[1]);
+              return match[1];
+            }
+            return null;
+
+      - name: Get issue details
+        id: issue-details
+        if: steps.issue.outputs.number
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: parseInt('${{ steps.issue.outputs.number }}')
+            });
+
+            // Look for tester assignment in issue body or labels
+            const labels = issue.data.labels.map(l => l.name);
+            const priority = labels.find(l => l.startsWith('priority:')) || 'priority:medium';
+
+            core.setOutput('title', issue.data.title);
+            core.setOutput('priority', priority);
+            core.setOutput('labels', labels.join(', '));
+
+      - name: Assign reviewer
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Default tester - customize per project
+            const defaultTester = 'qa-username';
+
+            // You could also look up tester from issue metadata
+            // or use a rotation system
+
+            try {
+              await github.rest.pulls.requestReviewers({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.payload.pull_request.number,
+                reviewers: [defaultTester]
+              });
+              console.log(`Assigned reviewer: ${defaultTester}`);
+            } catch (error) {
+              console.log(`Could not assign reviewer: ${error.message}`);
+            }
+
+      - name: Add comment to PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNum = '${{ steps.issue.outputs.number }}';
+            const issueTitle = '${{ steps.issue-details.outputs.title }}' || 'Unknown';
+            const priority = '${{ steps.issue-details.outputs.priority }}' || 'medium';
+
+            const body = `## 🧪 Testing Required
+
+            This PR is ready for QA testing.
+
+            ${issueNum ? `**Linked Issue:** #${issueNum} - ${issueTitle}` : '**No linked issue found**'}
+            **Priority:** ${priority}
+
+            ### Testing Checklist
+            - [ ] Functionality works as expected
+            - [ ] No regressions in related features
+            - [ ] Edge cases handled
+            - [ ] UI/UX is acceptable
+
+            ---
+            *Automated by Eliason Advising QA Workflow*`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: body
+            });
+
+      - name: Notify Slack
+        if: env.SLACK_BOT_TOKEN != ''
+        uses: slackapi/slack-github-action@v1
+        with:
+          channel-id: ${{ vars.QA_SLACK_CHANNEL || 'qa-testing' }}
+          slack-message: |
+            🧪 *PR Ready for Testing*
+
+            *PR:* <${{ github.event.pull_request.html_url }}|#${{ github.event.pull_request.number }} - ${{ github.event.pull_request.title }}>
+            *Issue:* ${{ steps.issue.outputs.number && format('#{0}', steps.issue.outputs.number) || 'None linked' }}
+            *Author:* ${{ github.event.pull_request.user.login }}
+            *Priority:* ${{ steps.issue-details.outputs.priority || 'Unknown' }}
+
+            Please review and test this PR.
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

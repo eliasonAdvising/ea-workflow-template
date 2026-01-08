@@ -1,0 +1,78 @@
+# {{PROJECT_NAME}}
+
+## WHAT: Technical Overview
+
+**Project**: {{DESCRIPTION}}
+**Type**: {{PROJECT_TYPE}}
+
+### Tech Stack
+{{TECH_STACK}}
+
+### Project Structure
+```
+{{PROJECT_STRUCTURE}}
+```
+
+## WHY: Project Purpose
+
+{{PURPOSE}}
+
+## HOW: Development Guidelines
+
+### Spec-Driven Development
+
+Use spec-driven development for features with 3+ tasks:
+```
+/feature {name}   → Create specs (requirements, design, tasks)
+/implement {name} → Execute tasks with approval gates
+/quality {name}   → Verify quality (tests, review)
+```
+
+Specs live in: `.claude/specs/{feature_name}/`
+
+### Key Agents
+
+| Agent | Purpose |
+|-------|---------|
+| `spec-product-manager` | Creates requirements, design, tasks |
+| `spec-execution-agent` | Implements tasks with validation |
+| `test-strategy-planner` | Creates test strategy |
+| `code-reviewer` | Reviews code quality |
+
+### Important Rules
+
+1. **GitHub Issues is source of truth** - Don't store issues locally
+2. **Use feature branches**: `feature/{name}`
+3. **Reference issues in commits**: `fixes #123`
+4. **Never commit .env files**
+5. **Get approval at each spec phase**
+
+### Git Workflow
+
+```bash
+# New feature
+git checkout -b feature/name
+# ... work ...
+git push -u origin feature/name
+gh pr create
+```
+
+### Commands
+
+```bash
+{{COMMANDS}}
+```
+
+### Reference Docs
+
+- Architecture: docs/architecture.md
+- Changelog: docs/changelog.md
+- Status: docs/project-status.md
+{{#if EA_INTEGRATED}}
+
+### EA Back-Office Integration
+
+This project is registered with EA back-office.
+- **Project ID**: {{EA_PROJECT_ID}}
+- **Dashboard**: https://app.eliasonadvising.com/projects/{{EA_PROJECT_ID}}
+{{/if}}
